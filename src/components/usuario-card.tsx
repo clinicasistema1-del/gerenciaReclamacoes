@@ -25,6 +25,7 @@ type Usuario = {
   reclamacoes: number;
   tratamentos: number;
   historicos: number;
+  etapas: number;
 };
 
 export function UsuarioCard({
@@ -47,7 +48,8 @@ export function UsuarioCard({
     !ehLogado &&
     usuario.reclamacoes === 0 &&
     usuario.tratamentos === 0 &&
-    usuario.historicos === 0;
+    usuario.historicos === 0 &&
+    usuario.etapas === 0;
 
   async function salvar(formData: FormData) {
     await updateUser(formData);
@@ -66,7 +68,7 @@ export function UsuarioCard({
         return;
       }
       setErro(
-        `Não é possível excluir. Há ${result.reclamacoes} reclamação(ões), ${result.tratamentos} tratamento(s) e ${result.historicos} registro(s) de histórico vinculados.`
+        `Não é possível excluir. Há ${result.reclamacoes} reclamação(ões), ${result.tratamentos} tratamento(s), ${result.historicos} registro(s) de histórico e ${result.etapas} etapa(s) da esteira vinculados.`
       );
       return;
     }
@@ -187,8 +189,8 @@ export function UsuarioCard({
               <p className="mt-2 text-sm text-red-700">
                 Não é possível excluir <strong>{usuario.name}</strong>. Há{" "}
                 {usuario.reclamacoes} reclamação(ões), {usuario.tratamentos}{" "}
-                tratamento(s) e {usuario.historicos} registro(s) de histórico
-                vinculados.
+                tratamento(s), {usuario.historicos} registro(s) de histórico e{" "}
+                {usuario.etapas} etapa(s) da esteira vinculados.
               </p>
             )}
             {erro && <p className="mt-2 text-sm text-red-700">{erro}</p>}

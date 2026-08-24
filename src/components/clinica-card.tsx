@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ClinicaLocalidadeFields } from "@/components/clinica-localidade-fields";
+import { FeedbackModal } from "@/components/feedback-modal";
 
 type Clinica = {
   id: string;
@@ -20,11 +21,23 @@ type Clinica = {
   reclamacoes: number;
 };
 
-export function ClinicaCard({ clinica }: { clinica: Clinica }) {
+export function ClinicaCard({
+  clinica,
+  onExcluida,
+}: {
+  clinica: Clinica;
+  onExcluida: () => void;
+}) {
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [sucesso, setSucesso] = useState("");
   const podeExcluir = clinica.users === 0 && clinica.reclamacoes === 0;
+
+  async function salvar(formData: FormData) {
+    await updateClinic(formData);
+    setSucesso("Clínica atualizada.");
+  }
 
   async function confirmar() {
     if (!podeExcluir) return;
@@ -39,6 +52,7 @@ export function ClinicaCard({ clinica }: { clinica: Clinica }) {
       return;
     }
     setAberto(false);
+    onExcluida();
   }
 
   return (
@@ -56,7 +70,7 @@ export function ClinicaCard({ clinica }: { clinica: Clinica }) {
           <Trash2 className="h-4 w-4" />
         </button>
         <CardContent className="pt-5 pr-14">
-          <form action={updateClinic} className="grid gap-3 md:grid-cols-5 items-end">
+          <form action={salvar} className="grid gap-3 md:grid-cols-5 items-end">
             <input type="hidden" name="id" value={clinica.id} />
             <div className="space-y-2 md:col-span-2">
               <Label>Nome</Label>
@@ -127,6 +141,14 @@ export function ClinicaCard({ clinica }: { clinica: Clinica }) {
             </div>
           </div>
         </div>
+      )}
+
+      {sucesso && (
+        <FeedbackModal
+          title="Concluído"
+          message={sucesso}
+          onClose={() => setSucesso("")}
+        />
       )}
     </>
   );

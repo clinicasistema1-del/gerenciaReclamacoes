@@ -13,9 +13,11 @@ import {
 export function EncerrarReclamacaoButton({
   reclamacaoId,
   jaEncerrada,
+  tratamentoAberto = false,
 }: {
   reclamacaoId: string;
   jaEncerrada: boolean;
+  tratamentoAberto?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState("");
@@ -32,6 +34,32 @@ export function EncerrarReclamacaoButton({
       <Button type="button" className="w-full" disabled>
         Encerrar reclamação
       </Button>
+    );
+  }
+
+  if (tratamentoAberto) {
+    return (
+      <>
+        <Button
+          type="button"
+          className="w-full"
+          onClick={() =>
+            setErro(
+              "Não é possível encerrar a reclamação com tratamento em andamento. Finalize o tratamento antes."
+            )
+          }
+        >
+          Encerrar reclamação
+        </Button>
+        {erro && (
+          <FeedbackModal
+            variant="warning"
+            title="Atenção"
+            message={erro}
+            onClose={() => setErro("")}
+          />
+        )}
+      </>
     );
   }
 

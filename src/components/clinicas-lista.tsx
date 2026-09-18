@@ -18,13 +18,7 @@ type Clinica = {
   reclamacoes: number;
 };
 
-export function ClinicasLista({
-  clinicas,
-  total,
-}: {
-  clinicas: Clinica[];
-  total: number;
-}) {
+export function ClinicasLista({ clinicas }: { clinicas: Clinica[] }) {
   const [sucesso, setSucesso] = useState("");
   const [erro, setErro] = useState("");
   const [excluindo, setExcluindo] = useState<Clinica | null>(null);
@@ -53,18 +47,7 @@ export function ClinicasLista({
 
   return (
     <>
-      <section className="space-y-3 border-t border-[var(--border)] pt-6">
-        <div>
-          <h2 className="text-base font-semibold text-[var(--ink)]">
-            Clínicas cadastradas
-          </h2>
-          <p className="text-sm text-[var(--muted)]">
-            {total === 0
-              ? "Nenhuma clínica encontrada"
-              : `${total} clínica${total === 1 ? "" : "s"}`}
-          </p>
-        </div>
-
+      <section>
         <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)]">

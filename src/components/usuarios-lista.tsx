@@ -26,11 +26,9 @@ type Usuario = {
 export function UsuariosLista({
   usuarios,
   currentUserId,
-  total,
 }: {
   usuarios: Usuario[];
   currentUserId: string;
-  total: number;
 }) {
   const [sucesso, setSucesso] = useState("");
   const [erro, setErro] = useState("");
@@ -72,18 +70,7 @@ export function UsuariosLista({
 
   return (
     <>
-      <section className="space-y-3 border-t border-[var(--border)] pt-6">
-        <div>
-          <h2 className="text-base font-semibold text-[var(--ink)]">
-            Usuários cadastrados
-          </h2>
-          <p className="text-sm text-[var(--muted)]">
-            {total === 0
-              ? "Nenhum usuário encontrado"
-              : `${total} usuário${total === 1 ? "" : "s"}`}
-          </p>
-        </div>
-
+      <section>
         <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)]">

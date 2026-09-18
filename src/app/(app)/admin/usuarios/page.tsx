@@ -90,42 +90,48 @@ export default async function UsuariosPage({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtros</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <UsuariosFiltros q={params.q} status={params.status} />
-        </CardContent>
-      </Card>
+      <div className="space-y-6 border-t border-[var(--border)] pt-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Usuários cadastrados</CardTitle>
+            <p className="text-sm text-[var(--muted)]">
+              {meta.total === 0
+                ? "Nenhum usuário encontrado"
+                : `${meta.total} usuário${meta.total === 1 ? "" : "s"}`}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <UsuariosFiltros q={params.q} status={params.status} />
+          </CardContent>
+        </Card>
 
-      <UsuariosLista
-        currentUserId={session.user.id}
-        total={meta.total}
-        usuarios={usuarios.map((u) => ({
-          id: u.id,
-          name: u.name,
-          email: u.email,
-          role: u.role,
-          cargo: u.cargo,
-          clinicName: u.clinic?.name || null,
-          active: u.active,
-          reclamacoes:
-            u._count.reclamacoesResponsavel + u._count.reclamacoesCriadas,
-          tratamentos: u._count.tratamentos,
-          historicos: u._count.historicos,
-          etapas: u._count.etapasEsteira,
-        }))}
-      />
+        <UsuariosLista
+          currentUserId={session.user.id}
+          usuarios={usuarios.map((u) => ({
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            role: u.role,
+            cargo: u.cargo,
+            clinicName: u.clinic?.name || null,
+            active: u.active,
+            reclamacoes:
+              u._count.reclamacoesResponsavel + u._count.reclamacoesCriadas,
+            tratamentos: u._count.tratamentos,
+            historicos: u._count.historicos,
+            etapas: u._count.etapasEsteira,
+          }))}
+        />
 
-      <Paginacao
-        basePath="/admin/usuarios"
-        page={meta.page}
-        totalPages={meta.totalPages}
-        total={meta.total}
-        pageSize={meta.pageSize}
-        params={filterParams}
-      />
+        <Paginacao
+          basePath="/admin/usuarios"
+          page={meta.page}
+          totalPages={meta.totalPages}
+          total={meta.total}
+          pageSize={meta.pageSize}
+          params={filterParams}
+        />
+      </div>
     </div>
   );
 }

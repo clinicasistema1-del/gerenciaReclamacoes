@@ -11,7 +11,7 @@ import { somenteDigitos } from "@/lib/utils";
 export default async function UsuariosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
   const session = await requireAdmin();
   const params = await searchParams;
@@ -19,22 +19,15 @@ export default async function UsuariosPage({
   const cpfBusca = somenteDigitos(termo);
   const page = parsePage(params.page);
 
-  const where = {
-    ...(params.status === "ativo"
-      ? { active: true }
-      : params.status === "inativo"
-        ? { active: false }
-        : {}),
-    ...(termo
-      ? {
-          OR: [
-            { name: { contains: termo, mode: "insensitive" as const } },
-            { email: { contains: termo, mode: "insensitive" as const } },
-            ...(cpfBusca ? [{ cpf: { contains: cpfBusca } }] : []),
-          ],
-        }
-      : {}),
-  };
+  const where = termo
+    ? {
+        OR: [
+          { name: { contains: termo, mode: "insensitive" as const } },
+          { email: { contains: termo, mode: "insensitive" as const } },
+          ...(cpfBusca ? [{ cpf: { contains: cpfBusca } }] : []),
+        ],
+      }
+    : {};
 
   const total = await prisma.user.count({ where });
   const meta = paginationMeta(total, page);
@@ -65,7 +58,7 @@ export default async function UsuariosPage({
     }),
   ]);
 
-  const filterParams = { q: params.q, status: params.status };
+  const filterParams = { q: params.q };
 
   return (
     <div className="space-y-6">
@@ -101,7 +94,7 @@ export default async function UsuariosPage({
             </p>
           </CardHeader>
           <CardContent>
-            <UsuariosFiltros q={params.q} status={params.status} />
+            <UsuariosFiltros q={params.q} />
           </CardContent>
         </Card>
 

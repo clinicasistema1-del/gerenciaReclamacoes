@@ -10,29 +10,22 @@ import { parsePage, paginationMeta } from "@/lib/pagination";
 export default async function ClinicasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
   await requireAdmin();
   const params = await searchParams;
   const termo = params.q?.trim() || "";
   const page = parsePage(params.page);
 
-  const where = {
-    ...(params.status === "ativa"
-      ? { active: true }
-      : params.status === "inativa"
-        ? { active: false }
-        : {}),
-    ...(termo
-      ? {
-          OR: [
-            { name: { contains: termo, mode: "insensitive" as const } },
-            { city: { contains: termo, mode: "insensitive" as const } },
-            { state: { contains: termo, mode: "insensitive" as const } },
-          ],
-        }
-      : {}),
-  };
+  const where = termo
+    ? {
+        OR: [
+          { name: { contains: termo, mode: "insensitive" as const } },
+          { city: { contains: termo, mode: "insensitive" as const } },
+          { state: { contains: termo, mode: "insensitive" as const } },
+        ],
+      }
+    : {};
 
   const total = await prisma.clinic.count({ where });
   const meta = paginationMeta(total, page);
@@ -47,7 +40,7 @@ export default async function ClinicasPage({
     take: meta.take,
   });
 
-  const filterParams = { q: params.q, status: params.status };
+  const filterParams = { q: params.q };
 
   return (
     <div className="space-y-6">
@@ -81,7 +74,7 @@ export default async function ClinicasPage({
             </p>
           </CardHeader>
           <CardContent>
-            <ClinicasFiltros q={params.q} status={params.status} />
+            <ClinicasFiltros q={params.q} />
           </CardContent>
         </Card>
 

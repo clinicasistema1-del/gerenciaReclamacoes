@@ -10,7 +10,7 @@ function normalizar(texto: string) {
     .toLowerCase();
 }
 
-type Opcao = { value: string; label: string };
+type Opcao = { value: string; label: string; shortLabel?: string };
 
 export function SearchableMultiSelect({
   id,
@@ -36,10 +36,14 @@ export function SearchableMultiSelect({
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const selecionadas = useMemo(
-    () => options.filter((o) => values.includes(o.value)),
-    [options, values]
-  );
+  const selecionadas = useMemo(() => {
+    const mapa = new Map(options.map((o) => [o.value, o]));
+    return values.map((value) => {
+      const opcao = mapa.get(value);
+      if (opcao) return opcao;
+      return { value, label: value, shortLabel: "Clínica vinculada" };
+    });
+  }, [options, values]);
 
   const filtradas = useMemo(() => {
     const termo = normalizar(busca.trim());
@@ -47,6 +51,7 @@ export function SearchableMultiSelect({
     return options.filter(
       (o) =>
         normalizar(o.label).includes(termo) ||
+        normalizar(o.shortLabel || "").includes(termo) ||
         normalizar(o.value).includes(termo)
     );
   }, [options, busca]);
@@ -77,49 +82,71 @@ export function SearchableMultiSelect({
   }
 
   return (
-    <div ref={rootRef} className="relative space-y-2">
+    <div ref={rootRef} className="relative">
       {values.map((value) => (
         <input key={value} type="hidden" name={name} value={value} />
       ))}
-      {selecionadas.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {selecionadas.map((o) => (
-            <span
-              key={o.value}
-              className="inline-flex items-center gap-1 rounded-md bg-[var(--surface-2)] px-2 py-1 text-xs text-[var(--ink)]"
+      <div
+        className={`min-h-10 w-full rounded-md border border-[var(--border)] bg-white px-2 py-1.5 ${
+          disabled ? "cursor-not-allowed opacity-50" : ""
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          {selecionadas.length === 0 ? (
+            <button
+              id={id}
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                if (disabled) return;
+                setAberto((v) => !v);
+                setBusca("");
+              }}
+              className="flex min-h-7 w-full cursor-pointer items-center justify-between gap-2 px-1 text-left text-sm text-[var(--muted)] disabled:cursor-not-allowed"
             >
-              {o.label}
+              <span>{placeholder}</span>
+              <ChevronDown className="h-4 w-4 shrink-0" />
+            </button>
+          ) : (
+            <>
+              {selecionadas.map((o) => (
+                <span
+                  key={o.value}
+                  className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--brand)]/25 px-2 py-1 text-xs font-medium text-[var(--ink)]"
+                  title={o.label}
+                >
+                  <span className="truncate">
+                    {o.shortLabel || o.label}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => alternar(o.value)}
+                    className="cursor-pointer rounded p-0.5 hover:bg-black/10 disabled:cursor-not-allowed"
+                    aria-label={`Remover ${o.shortLabel || o.label}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => alternar(o.value)}
-                className="cursor-pointer rounded p-0.5 hover:bg-[var(--border)] disabled:cursor-not-allowed"
-                aria-label={`Remover ${o.label}`}
+                onClick={() => {
+                  if (disabled) return;
+                  setAberto((v) => !v);
+                  setBusca("");
+                }}
+                className="ml-auto inline-flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs text-[var(--muted)] hover:bg-[var(--surface-2)] disabled:cursor-not-allowed"
               >
-                <X className="h-3 w-3" />
+                {selecionadas.length} selecionada
+                {selecionadas.length === 1 ? "" : "s"}
+                <ChevronDown className="h-4 w-4" />
               </button>
-            </span>
-          ))}
+            </>
+          )}
         </div>
-      )}
-      <button
-        id={id}
-        type="button"
-        disabled={disabled}
-        onClick={() => {
-          if (disabled) return;
-          setAberto((v) => !v);
-          setBusca("");
-        }}
-        className="flex h-10 w-full cursor-pointer items-center justify-between rounded-md border border-[var(--border)] bg-white px-3 text-left text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <span className={selecionadas.length ? "" : "text-[var(--muted)]"}>
-          {selecionadas.length
-            ? `${selecionadas.length} clínica${selecionadas.length === 1 ? "" : "s"} selecionada${selecionadas.length === 1 ? "" : "s"}`
-            : placeholder}
-        </span>
-        <ChevronDown className="h-4 w-4 text-[var(--muted)]" />
-      </button>
+      </div>
       {aberto && !disabled && (
         <div className="absolute z-30 mt-1 w-full rounded-md border border-[var(--border)] bg-white shadow-lg">
           <div className="border-b border-[var(--border)] p-2">
@@ -141,7 +168,7 @@ export function SearchableMultiSelect({
                   <li key={o.value}>
                     <button
                       type="button"
-                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--surface-2)] ${
+                      className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--surface-2)] ${
                         marcado ? "bg-[var(--surface-2)] font-medium" : ""
                       }`}
                       onClick={() => alternar(o.value)}
@@ -155,7 +182,16 @@ export function SearchableMultiSelect({
                       >
                         {marcado && <Check className="h-3 w-3" />}
                       </span>
-                      {o.label}
+                      <span className="min-w-0">
+                        <span className="block truncate">
+                          {o.shortLabel || o.label}
+                        </span>
+                        {o.shortLabel && o.shortLabel !== o.label && (
+                          <span className="block truncate text-xs text-[var(--muted)]">
+                            {o.label.replace(`${o.shortLabel} — `, "")}
+                          </span>
+                        )}
+                      </span>
                     </button>
                   </li>
                 );

@@ -119,6 +119,7 @@ export function UsuarioNovaForm({
             options={clinicas.map((c) => ({
               value: c.id,
               label: `${c.name} — ${c.city}/${c.state}`,
+              shortLabel: c.name,
             }))}
             onChange={setClinicIds}
           />

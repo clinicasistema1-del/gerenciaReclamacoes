@@ -55,7 +55,7 @@ export function UsuarioDetalheForm({
 
   useEffect(() => {
     setClinicIds(usuario.clinicIds);
-  }, [usuario.clinicIds]);
+  }, [usuario.id, usuario.clinicIds.join("|")]);
 
   async function salvar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -189,6 +189,7 @@ export function UsuarioDetalheForm({
             options={clinicas.map((c) => ({
               value: c.id,
               label: `${c.name} — ${c.city}/${c.state}`,
+              shortLabel: c.name,
             }))}
             onChange={setClinicIds}
           />

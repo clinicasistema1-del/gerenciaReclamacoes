@@ -14,21 +14,44 @@ export default async function UsuarioDetalhePage({
   await requireAdmin();
   const { id } = await params;
 
-  const [usuario, clinicas] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id },
-      include: {
-        clinics: { select: { clinicId: true } },
+  const usuario = await prisma.user.findUnique({
+    where: { id },
+    include: {
+      clinics: {
+        include: {
+          clinic: {
+            select: { id: true, name: true, city: true, state: true, active: true },
+          },
+        },
+        orderBy: { clinic: { name: "asc" } },
       },
-    }),
-    prisma.clinic.findMany({
-      where: { active: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, city: true, state: true },
-    }),
-  ]);
+    },
+  });
 
   if (!usuario) notFound();
+
+  const clinicasAtivas = await prisma.clinic.findMany({
+    where: { active: true },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, city: true, state: true },
+  });
+
+  const clinicasMap = new Map(
+    clinicasAtivas.map((c) => [c.id, c] as const)
+  );
+  for (const vinculo of usuario.clinics) {
+    if (!clinicasMap.has(vinculo.clinic.id)) {
+      clinicasMap.set(vinculo.clinic.id, {
+        id: vinculo.clinic.id,
+        name: vinculo.clinic.name,
+        city: vinculo.clinic.city,
+        state: vinculo.clinic.state,
+      });
+    }
+  }
+  const clinicas = [...clinicasMap.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, "pt-BR")
+  );
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

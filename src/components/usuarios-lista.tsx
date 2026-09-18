@@ -26,9 +26,11 @@ type Usuario = {
 export function UsuariosLista({
   usuarios,
   currentUserId,
+  total,
 }: {
   usuarios: Usuario[];
   currentUserId: string;
+  total: number;
 }) {
   const [sucesso, setSucesso] = useState("");
   const [erro, setErro] = useState("");
@@ -76,9 +78,9 @@ export function UsuariosLista({
             Usuários cadastrados
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            {usuarios.length === 0
-              ? "Nenhum usuário cadastrado"
-              : `${usuarios.length} usuário${usuarios.length === 1 ? "" : "s"}`}
+            {total === 0
+              ? "Nenhum usuário encontrado"
+              : `${total} usuário${total === 1 ? "" : "s"}`}
           </p>
         </div>
 
@@ -152,7 +154,7 @@ export function UsuariosLista({
                     colSpan={6}
                     className="px-4 py-8 text-center text-[var(--muted)]"
                   >
-                    Nenhum usuário cadastrado.
+                    Nenhum usuário encontrado.
                   </td>
                 </tr>
               )}

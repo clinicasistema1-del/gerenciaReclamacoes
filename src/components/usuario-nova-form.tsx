@@ -5,6 +5,7 @@ import { createUser } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   FeedbackModal,
   variantFromMessage,
@@ -18,10 +19,11 @@ const selectClass =
 export function UsuarioNovaForm({
   clinicas,
 }: {
-  clinicas: { id: string; name: string }[];
+  clinicas: { id: string; name: string; city: string; state: string }[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [cpf, setCpf] = useState("");
+  const [clinicId, setClinicId] = useState("");
   const [sucesso, setSucesso] = useState("");
   const [erro, setErro] = useState("");
 
@@ -35,6 +37,7 @@ export function UsuarioNovaForm({
     }
     formRef.current?.reset();
     setCpf("");
+    setClinicId("");
     setSucesso("Usuário cadastrado.");
   }
 
@@ -108,14 +111,20 @@ export function UsuarioNovaForm({
         </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="clinicId">Clínica (opcional)</Label>
-          <select id="clinicId" name="clinicId" className={selectClass}>
-            <option value="">Rede / sem unidade</option>
-            {clinicas.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            id="clinicId"
+            name="clinicId"
+            value={clinicId}
+            placeholder="Selecione ou pesquise a clínica"
+            options={[
+              { value: "", label: "Rede / sem unidade" },
+              ...clinicas.map((c) => ({
+                value: c.id,
+                label: `${c.name} — ${c.city}/${c.state}`,
+              })),
+            ]}
+            onChange={setClinicId}
+          />
         </div>
         <div className="flex items-end">
           <Button type="submit">Cadastrar</Button>

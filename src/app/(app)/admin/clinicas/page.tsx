@@ -2,16 +2,52 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClinicaNovaForm } from "@/components/clinica-nova-form";
+import { ClinicasFiltros } from "@/components/clinicas-filtros";
 import { ClinicasLista } from "@/components/clinicas-lista";
+import { Paginacao } from "@/components/paginacao";
+import { parsePage, paginationMeta } from "@/lib/pagination";
 
-export default async function ClinicasPage() {
+export default async function ClinicasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+}) {
   await requireAdmin();
+  const params = await searchParams;
+  const termo = params.q?.trim() || "";
+  const page = parsePage(params.page);
+
+  const where = {
+    ...(params.status === "ativa"
+      ? { active: true }
+      : params.status === "inativa"
+        ? { active: false }
+        : {}),
+    ...(termo
+      ? {
+          OR: [
+            { name: { contains: termo, mode: "insensitive" as const } },
+            { city: { contains: termo, mode: "insensitive" as const } },
+            { state: { contains: termo, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
+
+  const total = await prisma.clinic.count({ where });
+  const meta = paginationMeta(total, page);
+
   const clinicas = await prisma.clinic.findMany({
+    where,
     orderBy: { name: "asc" },
     include: {
       _count: { select: { users: true, reclamacoes: true } },
     },
+    skip: meta.skip,
+    take: meta.take,
   });
+
+  const filterParams = { q: params.q, status: params.status };
 
   return (
     <div className="space-y-6">
@@ -34,7 +70,17 @@ export default async function ClinicasPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Filtros</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ClinicasFiltros q={params.q} status={params.status} />
+        </CardContent>
+      </Card>
+
       <ClinicasLista
+        total={meta.total}
         clinicas={clinicas.map((c) => ({
           id: c.id,
           name: c.name,
@@ -44,6 +90,15 @@ export default async function ClinicasPage() {
           users: c._count.users,
           reclamacoes: c._count.reclamacoes,
         }))}
+      />
+
+      <Paginacao
+        basePath="/admin/clinicas"
+        page={meta.page}
+        totalPages={meta.totalPages}
+        total={meta.total}
+        pageSize={meta.pageSize}
+        params={filterParams}
       />
     </div>
   );

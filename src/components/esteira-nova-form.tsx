@@ -5,13 +5,11 @@ import { createEsteira } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   FeedbackModal,
   variantFromMessage,
 } from "@/components/feedback-modal";
-
-const selectClass =
-  "flex h-10 w-full rounded-md border border-[var(--border)] bg-white px-3 text-sm";
 
 export function EsteiraNovaForm({
   clinicId,
@@ -23,6 +21,7 @@ export function EsteiraNovaForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [sucesso, setSucesso] = useState("");
   const [erro, setErro] = useState("");
+  const [usuarioId, setUsuarioId] = useState("");
 
   async function cadastrar(formData: FormData) {
     const result = await createEsteira(formData);
@@ -31,6 +30,7 @@ export function EsteiraNovaForm({
       return;
     }
     formRef.current?.reset();
+    setUsuarioId("");
     setSucesso("Etapa cadastrada.");
   }
 
@@ -52,14 +52,18 @@ export function EsteiraNovaForm({
         </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="usuarioId">Usuário do alerta</Label>
-          <select id="usuarioId" name="usuarioId" className={selectClass} required>
-            <option value="">Selecione o usuário</option>
-            {usuarios.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            id="usuarioId"
+            name="usuarioId"
+            required
+            value={usuarioId}
+            placeholder="Selecione ou pesquise o usuário"
+            options={usuarios.map((u) => ({
+              value: u.id,
+              label: u.name,
+            }))}
+            onChange={setUsuarioId}
+          />
         </div>
         <label className="flex items-end gap-2 text-sm">
           <input type="checkbox" name="active" defaultChecked />

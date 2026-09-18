@@ -1,13 +1,47 @@
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Paginacao } from "@/components/paginacao";
 import { UsuarioNovaForm } from "@/components/usuario-nova-form";
+import { UsuariosFiltros } from "@/components/usuarios-filtros";
 import { UsuariosLista } from "@/components/usuarios-lista";
+import { parsePage, paginationMeta } from "@/lib/pagination";
+import { somenteDigitos } from "@/lib/utils";
 
-export default async function UsuariosPage() {
+export default async function UsuariosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+}) {
   const session = await requireAdmin();
+  const params = await searchParams;
+  const termo = params.q?.trim() || "";
+  const cpfBusca = somenteDigitos(termo);
+  const page = parsePage(params.page);
+
+  const where = {
+    ...(params.status === "ativo"
+      ? { active: true }
+      : params.status === "inativo"
+        ? { active: false }
+        : {}),
+    ...(termo
+      ? {
+          OR: [
+            { name: { contains: termo, mode: "insensitive" as const } },
+            { email: { contains: termo, mode: "insensitive" as const } },
+            ...(cpfBusca ? [{ cpf: { contains: cpfBusca } }] : []),
+          ],
+        }
+      : {}),
+  };
+
+  const total = await prisma.user.count({ where });
+  const meta = paginationMeta(total, page);
+
   const [usuarios, clinicas] = await Promise.all([
     prisma.user.findMany({
+      where,
       orderBy: { name: "asc" },
       include: {
         clinic: true,
@@ -21,9 +55,17 @@ export default async function UsuariosPage() {
           },
         },
       },
+      skip: meta.skip,
+      take: meta.take,
     }),
-    prisma.clinic.findMany({ orderBy: { name: "asc" } }),
+    prisma.clinic.findMany({
+      where: { active: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, city: true, state: true },
+    }),
   ]);
+
+  const filterParams = { q: params.q, status: params.status };
 
   return (
     <div className="space-y-6">
@@ -44,16 +86,22 @@ export default async function UsuariosPage() {
           </p>
         </CardHeader>
         <CardContent>
-          <UsuarioNovaForm
-            clinicas={clinicas
-              .filter((c) => c.active)
-              .map((c) => ({ id: c.id, name: c.name }))}
-          />
+          <UsuarioNovaForm clinicas={clinicas} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Filtros</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <UsuariosFiltros q={params.q} status={params.status} />
         </CardContent>
       </Card>
 
       <UsuariosLista
         currentUserId={session.user.id}
+        total={meta.total}
         usuarios={usuarios.map((u) => ({
           id: u.id,
           name: u.name,
@@ -68,6 +116,15 @@ export default async function UsuariosPage() {
           historicos: u._count.historicos,
           etapas: u._count.etapasEsteira,
         }))}
+      />
+
+      <Paginacao
+        basePath="/admin/usuarios"
+        page={meta.page}
+        totalPages={meta.totalPages}
+        total={meta.total}
+        pageSize={meta.pageSize}
+        params={filterParams}
       />
     </div>
   );

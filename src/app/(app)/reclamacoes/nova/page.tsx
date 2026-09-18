@@ -14,6 +14,9 @@ export default async function NovaReclamacaoPage() {
       prisma.user.findMany({
         where: { active: true },
         orderBy: { name: "asc" },
+        include: {
+          clinics: { select: { clinicId: true } },
+        },
       }),
       prisma.motivo.findMany({ orderBy: { descricao: "asc" } }),
       prisma.servico.findMany({ orderBy: { descricao: "asc" } }),
@@ -53,7 +56,7 @@ export default async function NovaReclamacaoPage() {
             usuarios={usuarios.map((u) => ({
               id: u.id,
               name: u.name,
-              clinicId: u.clinicId,
+              clinicIds: u.clinics.map((c) => c.clinicId),
             }))}
             motivos={motivos.map((m) => ({
               id: m.id,

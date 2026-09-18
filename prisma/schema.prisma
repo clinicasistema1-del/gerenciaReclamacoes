@@ -61,11 +61,10 @@ model User {
   updatedAt     DateTime  @updatedAt
   role          Role      @default(PADRAO)
   cargo         Cargo?
-  clinicId      String?
-  clinic        Clinic?   @relation(fields: [clinicId], references: [id])
   active        Boolean   @default(true)
   sessions      Session[]
   accounts      Account[]
+  clinics                UserClinic[]
   reclamacoesResponsavel Reclamacao[] @relation("Responsavel")
   reclamacoesCriadas     Reclamacao[] @relation("Criador")
   historicos             HistoricoReclamacao[]
@@ -129,12 +128,23 @@ model Clinic {
   active      Boolean      @default(true)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
-  users       User[]
+  users       UserClinic[]
   reclamacoes Reclamacao[]
   tratamentos Tratamento[]
   etapasEsteira EsteiraEtapa[]
 
   @@map("clinic")
+}
+
+model UserClinic {
+  userId   String
+  clinicId String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clinic   Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@id([userId, clinicId])
+  @@index([clinicId])
+  @@map("user_clinic")
 }
 
 model Motivo {

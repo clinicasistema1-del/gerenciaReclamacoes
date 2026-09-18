@@ -25,6 +25,15 @@ export default async function UsuariosPage({
           { name: { contains: termo, mode: "insensitive" as const } },
           { email: { contains: termo, mode: "insensitive" as const } },
           ...(cpfBusca ? [{ cpf: { contains: cpfBusca } }] : []),
+          {
+            clinics: {
+              some: {
+                clinic: {
+                  name: { contains: termo, mode: "insensitive" as const },
+                },
+              },
+            },
+          },
         ],
       }
     : {};
@@ -37,7 +46,10 @@ export default async function UsuariosPage({
       where,
       orderBy: { name: "asc" },
       include: {
-        clinic: true,
+        clinics: {
+          include: { clinic: { select: { name: true } } },
+          orderBy: { clinic: { name: "asc" } },
+        },
         _count: {
           select: {
             reclamacoesResponsavel: true,
@@ -84,37 +96,39 @@ export default async function UsuariosPage({
       </Card>
 
       <div className="space-y-6 border-t border-[var(--border)] pt-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Usuários cadastrados</CardTitle>
-            <p className="text-sm text-[var(--muted)]">
-              {meta.total === 0
-                ? "Nenhum usuário encontrado"
-                : `${meta.total} usuário${meta.total === 1 ? "" : "s"}`}
-            </p>
-          </CardHeader>
-          <CardContent>
-            <UsuariosFiltros q={params.q} />
-          </CardContent>
-        </Card>
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Usuários cadastrados</CardTitle>
+              <p className="text-sm text-[var(--muted)]">
+                {meta.total === 0
+                  ? "Nenhum usuário encontrado"
+                  : `${meta.total} usuário${meta.total === 1 ? "" : "s"}`}
+              </p>
+            </CardHeader>
+            <CardContent>
+              <UsuariosFiltros q={params.q} />
+            </CardContent>
+          </Card>
 
-        <UsuariosLista
-          currentUserId={session.user.id}
-          usuarios={usuarios.map((u) => ({
-            id: u.id,
-            name: u.name,
-            email: u.email,
-            role: u.role,
-            cargo: u.cargo,
-            clinicName: u.clinic?.name || null,
-            active: u.active,
-            reclamacoes:
-              u._count.reclamacoesResponsavel + u._count.reclamacoesCriadas,
-            tratamentos: u._count.tratamentos,
-            historicos: u._count.historicos,
-            etapas: u._count.etapasEsteira,
-          }))}
-        />
+          <UsuariosLista
+            currentUserId={session.user.id}
+            usuarios={usuarios.map((u) => ({
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              role: u.role,
+              cargo: u.cargo,
+              clinicNames: u.clinics.map((c) => c.clinic.name),
+              active: u.active,
+              reclamacoes:
+                u._count.reclamacoesResponsavel + u._count.reclamacoesCriadas,
+              tratamentos: u._count.tratamentos,
+              historicos: u._count.historicos,
+              etapas: u._count.etapasEsteira,
+            }))}
+          />
+        </div>
 
         <Paginacao
           basePath="/admin/usuarios"

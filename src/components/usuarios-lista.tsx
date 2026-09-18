@@ -15,7 +15,7 @@ type Usuario = {
   email: string;
   role: string;
   cargo: string | null;
-  clinicName: string | null;
+  clinicNames: string[];
   active: boolean;
   reclamacoes: number;
   tratamentos: number;
@@ -107,7 +107,9 @@ export function UsuariosLista({
                     {roleLabels[usuario.role] || usuario.role}
                   </td>
                   <td className="px-4 py-3">
-                    {usuario.clinicName || "Rede / sem unidade"}
+                    {usuario.clinicNames.length > 0
+                      ? usuario.clinicNames.join(", ")
+                      : "Rede / sem unidade"}
                   </td>
                   <td className="px-4 py-3">
                     <Badge

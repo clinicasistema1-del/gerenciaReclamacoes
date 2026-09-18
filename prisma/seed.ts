@@ -33,7 +33,7 @@ async function main() {
     email: string;
     role: Role;
     cargo?: Cargo;
-    clinicId?: string;
+    clinicIds?: string[];
     password: string;
   }) {
     const user = await prisma.user.upsert({
@@ -42,7 +42,6 @@ async function main() {
         name: data.name,
         role: data.role,
         cargo: data.cargo ?? null,
-        clinicId: data.clinicId,
         active: true,
         senhaAcesso: data.password,
       },
@@ -52,11 +51,20 @@ async function main() {
         email: data.email,
         role: data.role,
         cargo: data.cargo,
-        clinicId: data.clinicId,
         senhaAcesso: data.password,
         emailVerified: true,
       },
     });
+
+    await prisma.userClinic.deleteMany({ where: { userId: user.id } });
+    if (data.clinicIds?.length) {
+      await prisma.userClinic.createMany({
+        data: data.clinicIds.map((clinicId) => ({
+          userId: user.id,
+          clinicId,
+        })),
+      });
+    }
 
     const passwordHash = await hashPassword(data.password);
     const existing = await prisma.account.findFirst({
@@ -105,7 +113,7 @@ async function main() {
     email: "coordenacao@gruposorria.com.br",
     role: Role.PADRAO,
     cargo: Cargo.COORDENADOR,
-    clinicId: clinicas[0].id,
+    clinicIds: [clinicas[0].id],
     password: "coord123",
   });
 

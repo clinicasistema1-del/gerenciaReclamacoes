@@ -17,12 +17,14 @@ export default async function UsuarioDetalhePage({
   const [usuario, clinicas] = await Promise.all([
     prisma.user.findUnique({
       where: { id },
-      include: { clinic: true },
+      include: {
+        clinics: { select: { clinicId: true } },
+      },
     }),
     prisma.clinic.findMany({
       where: { active: true },
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, city: true, state: true },
     }),
   ]);
 
@@ -56,7 +58,7 @@ export default async function UsuarioDetalhePage({
               senhaAcesso: usuario.senhaAcesso,
               role: usuario.role,
               cargo: usuario.cargo,
-              clinicId: usuario.clinicId,
+              clinicIds: usuario.clinics.map((c) => c.clinicId),
               active: usuario.active,
             }}
             clinicas={clinicas}

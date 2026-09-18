@@ -14,6 +14,7 @@
     "db:setup": "prisma db push && tsx prisma/seed.ts",
     "db:migrate-customizacao": "prisma db execute --file prisma/migrate-customizacao.sql --schema prisma/schema.prisma",
     "db:migrate-esteira-clinica": "prisma db execute --file prisma/migrate-esteira-clinica.sql --schema prisma/schema.prisma",
+    "db:migrate-user-clinic": "prisma db execute --file prisma/migrate-user-clinic.sql --schema prisma/schema.prisma",
     "postinstall": "prisma generate"
   },
   "prisma": {

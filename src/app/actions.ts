@@ -65,7 +65,7 @@ export async function deleteClinic(id: string) {
   await requireAdmin();
   try {
     const [users, reclamacoes] = await Promise.all([
-      prisma.user.count({ where: { clinicId: id } }),
+      prisma.userClinic.count({ where: { clinicId: id } }),
       prisma.reclamacao.count({ where: { clinicId: id } }),
     ]);
     if (users > 0 || reclamacoes > 0) {
@@ -196,7 +196,14 @@ export async function createUser(formData: FormData): Promise<ActionResult> {
   const role = String(formData.get("role") || "PADRAO") as Role;
   const cargoRaw = String(formData.get("cargo") || "");
   const cargo = cargoRaw ? (cargoRaw as Cargo) : null;
-  const clinicId = String(formData.get("clinicId") || "") || null;
+  const clinicIds = [
+    ...new Set(
+      formData
+        .getAll("clinicIds")
+        .map((v) => String(v).trim())
+        .filter(Boolean)
+    ),
+  ];
 
   if (!name || !email || !password) {
     return actionFail("Preencha nome, e-mail e senha.");
@@ -213,6 +220,15 @@ export async function createUser(formData: FormData): Promise<ActionResult> {
     return actionFail("Já existe um usuário com este e-mail.");
   }
 
+  if (clinicIds.length > 0) {
+    const clinicasValidas = await prisma.clinic.count({
+      where: { id: { in: clinicIds }, active: true },
+    });
+    if (clinicasValidas !== clinicIds.length) {
+      return actionFail("Uma ou mais clínicas selecionadas são inválidas.");
+    }
+  }
+
   return runAction(async () => {
     const hashed = await hashPassword(password);
     const user = await prisma.user.create({
@@ -223,8 +239,12 @@ export async function createUser(formData: FormData): Promise<ActionResult> {
         senhaAcesso: password,
         role,
         cargo,
-        clinicId,
         emailVerified: true,
+        clinics: clinicIds.length
+          ? {
+              create: clinicIds.map((clinicId) => ({ clinicId })),
+            }
+          : undefined,
       },
     });
 
@@ -247,24 +267,48 @@ export async function updateUser(formData: FormData): Promise<ActionResult> {
   const cpfRaw = String(formData.get("cpf") || "").trim();
   const cpf = cpfRaw ? somenteDigitos(cpfRaw) : "";
   const password = String(formData.get("password") || "");
+  const clinicIds = [
+    ...new Set(
+      formData
+        .getAll("clinicIds")
+        .map((v) => String(v).trim())
+        .filter(Boolean)
+    ),
+  ];
 
   if (password && password.length < 5) {
     return actionFail("A senha deve ter pelo menos 5 caracteres.");
   }
 
-  return runAction(async () => {
-    await prisma.user.update({
-      where: { id },
-      data: {
-        name: String(formData.get("name")),
-        role: String(formData.get("role")) as Role,
-        cargo: cargoRaw ? (cargoRaw as Cargo) : null,
-        clinicId: String(formData.get("clinicId") || "") || null,
-        cpf: cpf || null,
-        active: formData.get("active") === "on",
-        ...(password ? { senhaAcesso: password } : {}),
-      },
+  if (clinicIds.length > 0) {
+    const clinicasValidas = await prisma.clinic.count({
+      where: { id: { in: clinicIds }, active: true },
     });
+    if (clinicasValidas !== clinicIds.length) {
+      return actionFail("Uma ou mais clínicas selecionadas são inválidas.");
+    }
+  }
+
+  return runAction(async () => {
+    await prisma.$transaction([
+      prisma.userClinic.deleteMany({ where: { userId: id } }),
+      prisma.user.update({
+        where: { id },
+        data: {
+          name: String(formData.get("name")),
+          role: String(formData.get("role")) as Role,
+          cargo: cargoRaw ? (cargoRaw as Cargo) : null,
+          cpf: cpf || null,
+          active: formData.get("active") === "on",
+          ...(password ? { senhaAcesso: password } : {}),
+          clinics: clinicIds.length
+            ? {
+                create: clinicIds.map((clinicId) => ({ clinicId })),
+              }
+            : undefined,
+        },
+      }),
+    ]);
 
     if (password) {
       const hashed = await hashPassword(password);
@@ -488,7 +532,11 @@ export async function createReclamacao(
 
     const [responsavel, motivo, servico] = await Promise.all([
       prisma.user.findFirst({
-        where: { id: responsavelId, active: true, clinicId },
+        where: {
+          id: responsavelId,
+          active: true,
+          clinics: { some: { clinicId } },
+        },
         select: { id: true },
       }),
       prisma.motivo.findUnique({ where: { id: motivoId }, select: { id: true } }),

@@ -28,7 +28,7 @@ export function ReclamacaoNovaForm({
     state: string;
     temEsteira: boolean;
   }[];
-  usuarios: { id: string; name: string; clinicId: string | null }[];
+  usuarios: { id: string; name: string; clinicIds: string[] }[];
   motivos: { id: string; descricao: string }[];
   servicos: { id: string; descricao: string }[];
 }) {
@@ -49,7 +49,7 @@ export function ReclamacaoNovaForm({
   const [confirmacaoSemEsteira, setConfirmacaoSemEsteira] = useState(false);
 
   const responsaveisClinica = useMemo(
-    () => usuarios.filter((u) => u.clinicId === clinicId),
+    () => usuarios.filter((u) => u.clinicIds.includes(clinicId)),
     [usuarios, clinicId]
   );
 

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { updateUser } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import {
   FeedbackModal,
   variantFromMessage,
@@ -39,17 +40,22 @@ export function UsuarioDetalheForm({
     senhaAcesso: string | null;
     role: string;
     cargo: string | null;
-    clinicId: string | null;
+    clinicIds: string[];
     active: boolean;
   };
-  clinicas: { id: string; name: string }[];
+  clinicas: { id: string; name: string; city: string; state: string }[];
 }) {
   const router = useRouter();
   const [cpf, setCpf] = useState(cpfMascarado(usuario.cpf));
+  const [clinicIds, setClinicIds] = useState(usuario.clinicIds);
   const [novaSenha, setNovaSenha] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
+
+  useEffect(() => {
+    setClinicIds(usuario.clinicIds);
+  }, [usuario.clinicIds]);
 
   async function salvar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -173,21 +179,19 @@ export function UsuarioDetalheForm({
             ))}
           </select>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="clinicId">Clínica</Label>
-          <select
-            id="clinicId"
-            name="clinicId"
-            defaultValue={usuario.clinicId || ""}
-            className={selectClass}
-          >
-            <option value="">Rede / sem unidade</option>
-            {clinicas.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+        <div className="space-y-2 md:col-span-2">
+          <Label htmlFor="clinicIds">Clínicas</Label>
+          <SearchableMultiSelect
+            id="clinicIds"
+            name="clinicIds"
+            values={clinicIds}
+            placeholder="Selecione ou pesquise as clínicas"
+            options={clinicas.map((c) => ({
+              value: c.id,
+              label: `${c.name} — ${c.city}/${c.state}`,
+            }))}
+            onChange={setClinicIds}
+          />
         </div>
         <div className="flex items-end">
           <label className="flex h-10 items-center gap-2 text-sm">

@@ -30,11 +30,6 @@ export const auth = betterAuth({
         required: false,
         input: false,
       },
-      clinicId: {
-        type: "string",
-        required: false,
-        input: true,
-      },
       cpf: {
         type: "string",
         required: false,

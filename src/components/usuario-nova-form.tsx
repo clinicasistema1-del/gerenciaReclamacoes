@@ -5,7 +5,7 @@ import { createUser } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import {
   FeedbackModal,
   variantFromMessage,
@@ -23,7 +23,7 @@ export function UsuarioNovaForm({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [cpf, setCpf] = useState("");
-  const [clinicId, setClinicId] = useState("");
+  const [clinicIds, setClinicIds] = useState<string[]>([]);
   const [sucesso, setSucesso] = useState("");
   const [erro, setErro] = useState("");
 
@@ -37,7 +37,7 @@ export function UsuarioNovaForm({
     }
     formRef.current?.reset();
     setCpf("");
-    setClinicId("");
+    setClinicIds([]);
     setSucesso("Usuário cadastrado.");
   }
 
@@ -110,20 +110,17 @@ export function UsuarioNovaForm({
           </select>
         </div>
         <div className="space-y-2 md:col-span-2">
-          <Label htmlFor="clinicId">Clínica (opcional)</Label>
-          <SearchableSelect
-            id="clinicId"
-            name="clinicId"
-            value={clinicId}
-            placeholder="Selecione ou pesquise a clínica"
-            options={[
-              { value: "", label: "Rede / sem unidade" },
-              ...clinicas.map((c) => ({
-                value: c.id,
-                label: `${c.name} — ${c.city}/${c.state}`,
-              })),
-            ]}
-            onChange={setClinicId}
+          <Label htmlFor="clinicIds">Clínicas (opcional)</Label>
+          <SearchableMultiSelect
+            id="clinicIds"
+            name="clinicIds"
+            values={clinicIds}
+            placeholder="Selecione ou pesquise as clínicas"
+            options={clinicas.map((c) => ({
+              value: c.id,
+              label: `${c.name} — ${c.city}/${c.state}`,
+            }))}
+            onChange={setClinicIds}
           />
         </div>
         <div className="flex items-end">

@@ -64,31 +64,33 @@ export default async function ClinicasPage({
       </Card>
 
       <div className="space-y-6 border-t border-[var(--border)] pt-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Clínicas cadastradas</CardTitle>
-            <p className="text-sm text-[var(--muted)]">
-              {meta.total === 0
-                ? "Nenhuma clínica encontrada"
-                : `${meta.total} clínica${meta.total === 1 ? "" : "s"}`}
-            </p>
-          </CardHeader>
-          <CardContent>
-            <ClinicasFiltros q={params.q} />
-          </CardContent>
-        </Card>
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Clínicas cadastradas</CardTitle>
+              <p className="text-sm text-[var(--muted)]">
+                {meta.total === 0
+                  ? "Nenhuma clínica encontrada"
+                  : `${meta.total} clínica${meta.total === 1 ? "" : "s"}`}
+              </p>
+            </CardHeader>
+            <CardContent>
+              <ClinicasFiltros q={params.q} />
+            </CardContent>
+          </Card>
 
-        <ClinicasLista
-          clinicas={clinicas.map((c) => ({
-            id: c.id,
-            name: c.name,
-            city: c.city,
-            state: c.state,
-            active: c.active,
-            users: c._count.users,
-            reclamacoes: c._count.reclamacoes,
-          }))}
-        />
+          <ClinicasLista
+            clinicas={clinicas.map((c) => ({
+              id: c.id,
+              name: c.name,
+              city: c.city,
+              state: c.state,
+              active: c.active,
+              users: c._count.users,
+              reclamacoes: c._count.reclamacoes,
+            }))}
+          />
+        </div>
 
         <Paginacao
           basePath="/admin/clinicas"
